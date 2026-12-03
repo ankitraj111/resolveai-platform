@@ -1,0 +1,49 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# Java / Maven (backend/)
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Node / React (frontend/)
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+*.tsbuildinfo
+
+# Python / ML (ai-service/)
+ai-service/.venv/
+ai-service/venv/
+ai-service/__pycache__/
+*.py[cod]
+*$py.class
+ai-service/.pytest_cache/
+# Keep trained lightweight .joblib model artifacts in ai-service/ml/artifacts/ tracked for deployment;
+# ignore raw/large training datasets only.
+ai-service/ml/datasets/raw/
+*.csv
+*.parquet
+
+# Local uploads & temp storage (keep folder structure via .gitkeep)
+uploads/
+storage/*
+!storage/.gitkeep
+tmp/
