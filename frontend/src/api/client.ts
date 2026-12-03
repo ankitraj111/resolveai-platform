@@ -18,4 +18,16 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error?.config?.url || '';
+    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register');
+    if (error?.response?.status === 401 && !isAuthEndpoint) {
+      localStorage.removeItem('resolveai_token');
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default apiClient;

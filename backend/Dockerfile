@@ -18,5 +18,6 @@ RUN addgroup -S resolveai && adduser -S resolveai -G resolveai \
 COPY --from=build /app/target/*.jar app.jar
 USER resolveai
 
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

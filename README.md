@@ -1,39 +1,94 @@
-# ResolveAI Platform
+# ResolveAI — AI-Powered Customer Intelligence & Automation Platform
 
-Multi-tenant, AI-powered customer support intelligence & human-in-the-loop automation platform.
+Multi-tenant SaaS platform that helps customer support teams triage tickets, classify issues with ML, analyze sentiment, enforce PII masking before external LLM calls, retrieve grounded company knowledge via RAG (`pgvector`), and draft responses with mandatory human agent approval.
 
-> **Status:** Day 1 — Repository structure, architectural contracts, documentation, and Docker setup initialized. Application code will be built incrementally starting Week 1 / Day 2.
+> **Current Implementation Status:**
+> - **Implemented & Tested:** Monorepo & Docker Compose topology, React + TypeScript SaaS UI (all 7 core screens, code-split, `10/10` Vitest tests), FastAPI ML Inference service (`5/5` Pytest tests, trained & evaluated `285 KB` TF-IDF + Logistic Regression model), Spring Boot 3 Security/JWT + TenantContext + Rate Limiter + PII Masking + PDFBox Chunking Pipeline + Prompt Safety + FastAPI & OpenAI HTTP Clients (`33/33` JUnit/MockMvc tests), and Flyway `V1__init.sql` + `demo_seed.sql`.
+> - **Pending Live PostgreSQL Connection & Deployment:** Executing `V1__init.sql` against PostgreSQL + `pgvector`, wiring JPA entities/repositories + Ticket CRUD/RAG orchestration endpoints, cross-tenant DB integration tests, and cloud deployment.
 
-## Architecture Overview
+---
 
-- **`frontend/`** — React, TypeScript, Vite, Tailwind CSS (UI & Human Approval Workflow)
-- **`backend/`** — Java 21, Spring Boot 3, Spring Security (JWT), Flyway, JPA (Auth, Multi-Tenant Isolation, Ticket CRUD, PDF/RAG Orchestration, PII Masking, OpenAI Integration, Audit Logs)
-- **`ai-service/`** — Python, FastAPI, scikit-learn (Stateless ML Inference: Classification, Sentiment, Rule-Based Priority Baseline)
-- **`infrastructure/`** — Docker Compose (`pgvector/pgvector:pg16`, `ai-service`, `backend`, `frontend`)
-- **`docs/`** — Master prompt, architecture, database schema, and API contract
+## Architecture
 
-## Local Prerequisites
+```text
+React + TypeScript (frontend/)
+        │  HTTPS / REST (JWT)
+        ▼
+Spring Boot 3 / Java 21 (backend/) ──► PostgreSQL 16 + pgvector (Single DB Owner)
+        │
+        ├──► Python FastAPI (ai-service/) — Stateless ML Inference Only
+        │      (TF-IDF + LogReg category, lightweight sentiment, rule-based priority)
+        │
+        └──► OpenAI API — PII-Masked Embeddings (1536 dims) & Grounded RAG Drafts
+```
 
-- **Docker Desktop** (required to run PostgreSQL + `pgvector` and the full containerized stack)
-- Optional for local IDE runs outside Docker: Java 21, Maven, Node.js 20+, Python 3.9+
+See [docs/architecture.md](docs/architecture.md), [docs/database-schema.md](docs/database-schema.md), and [docs/api-documentation.md](docs/api-documentation.md) for full contracts.
 
-## Environment Setup
+---
 
-1. Copy `.env.example` to `.env` and fill in your local values (never commit `.env`):
+## Technology Stack
+
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, Vitest + React Testing Library
+- **Backend:** Java 21, Spring Boot 3.3.6, Spring Security (Stateless JWT + BCrypt), Apache PDFBox 3.0.3, Maven Wrapper (`./mvnw`), Flyway (SQL ready)
+- **AI / ML Service:** Python, FastAPI, scikit-learn, NumPy, Joblib, Pytest
+- **Generative AI & RAG:** OpenAI `text-embedding-3-small` (`1536` dims) + `gpt-4o-mini`, regex PII masking (`[EMAIL]`, `[PHONE]`, `[CARD]`), prompt-injection delimiters, citation tracking
+- **Database & Infra:** PostgreSQL 16 + `pgvector`, Docker, Docker Compose, GitHub Actions CI
+
+---
+
+## ML Classification Evaluation (Actual Observed Results)
+
+- **Dataset:** `bitext/Bitext-customer-support-llm-chatbot-training-dataset` (`cdla-sharing-1.0`)
+- **Deduplication & Splits:** `26,872` raw rows -> `24,274` deduplicated instructions -> stratified `70/15/15` split (`16,991` train / `3,641` validation / `3,642` test, `random_state=42`)
+- **Model:** `TF-IDF (1-2 grams, max_features=15000)` + `LogisticRegression(class_weight="balanced")` saved as `ai-service/ml/artifacts/ticket_classifier_v1.joblib` (`285 KB`)
+- **Held-Out Test Metrics (`3,642` rows):**
+  - Accuracy: `0.9975`
+  - Macro Precision: `0.9971`
+  - Macro Recall: `0.9977`
+  - Macro F1: `0.9974`
+  - Weighted F1: `0.9975`
+
+### Honest ML Limitations
+1. **Synthetic Dataset Bias:** Bitext is template/LLM-generated; real-world customer tickets are noisier and will yield lower accuracy than the held-out Bitext test split.
+2. **Narrow `Technical Support` Coverage:** Bitext is retail-focused (`registration_problems` serves as the proxy for `Technical Support`); general app crash/500-error tickets require domain-specific training samples.
+3. **Uncalibrated Confidence:** `LogisticRegression.predict_proba` scores on TF-IDF features are used as a heuristic triage threshold (`< 0.60 -> NEEDS_REVIEW`), not calibrated probabilities.
+4. **Sentiment & Priority:** Sentiment uses a lightweight English lexicon/negation baseline (weaker on Hinglish/code-mixed text). Priority is explicitly `RULE_BASED`, not a trained ML model.
+
+See [docs/ml-label-mapping.md](docs/ml-label-mapping.md) and [ai-service/ml/evaluation/metrics_v1.json](ai-service/ml/evaluation/metrics_v1.json).
+
+---
+
+## Environment Setup & Testing
+
+1. Copy environment template (never commit `.env`):
    ```bash
    cp .env.example .env
    ```
-2. Once Day 2+ application code is added, run the full stack via Docker Compose:
+2. Run automated test suites:
+   - **Backend (Java 21):**
+     ```bash
+     cd backend && ./mvnw -B test
+     ```
+   - **Frontend (Node 20):**
+     ```bash
+     cd frontend && npm ci && npm test && npm run build
+     ```
+   - **AI Service (Python):**
+     ```bash
+     cd ai-service && .venv/bin/pytest -v
+     ```
+3. Run via Docker Compose (requires Docker Desktop):
    ```bash
    docker compose -f infrastructure/docker-compose.yml --env-file .env up --build
    ```
 
-## Documentation
+---
 
-- [Master Project Prompt](docs/MASTER_PROMPT.md)
-- [Architecture](docs/architecture.md)
-- [Database Schema](docs/database-schema.md)
-- [API Documentation & Enums](docs/api-documentation.md)
+## Demo Data & Sample Policy PDF
+- Sample knowledge base PDF: [docs/demo/resolveai-support-policy.pdf](docs/demo/resolveai-support-policy.pdf)
+- Demo seed SQL (demo-only credentials `demo.admin@resolveai.dev` / `Demo@1234`, quota capped at `20`/day): [backend/src/main/resources/db/seed/demo_seed.sql](backend/src/main/resources/db/seed/demo_seed.sql)
+
+---
 
 ## Future Enhancements (Out of MVP Scope)
 - LLM cost and latency analytics dashboard

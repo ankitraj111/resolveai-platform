@@ -61,6 +61,9 @@ CREATE TABLE tickets (
 );
 
 CREATE INDEX idx_tickets_org_status ON tickets(organization_id, status);
+CREATE INDEX idx_tickets_org_priority ON tickets(organization_id, priority);
+CREATE INDEX idx_tickets_org_category ON tickets(organization_id, category);
+CREATE INDEX idx_tickets_org_assigned ON tickets(organization_id, assigned_user_id);
 CREATE INDEX idx_tickets_org_created_at ON tickets(organization_id, created_at DESC);
 
 CREATE TABLE messages (
@@ -148,6 +151,7 @@ CREATE TABLE ai_generations (
 );
 
 CREATE INDEX idx_ai_generations_org_ticket ON ai_generations(organization_id, ticket_id, created_at DESC);
+CREATE INDEX idx_ai_generations_org_created ON ai_generations(organization_id, created_at DESC);
 
 CREATE TABLE ai_feedback (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

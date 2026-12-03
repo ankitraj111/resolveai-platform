@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+
 from app.api.health import router as health_router
+from app.api.predict import router as predict_router
 from app.core.config import get_settings
 
 
@@ -12,6 +14,7 @@ def create_app() -> FastAPI:
         description="Stateless ML inference service for ResolveAI (classification, sentiment, priority baseline).",
     )
     application.include_router(health_router)
+    application.include_router(predict_router)
     return application
 
 

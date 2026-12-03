@@ -1,36 +1,45 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { StatusBadge } from './components/StatusBadge';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './routes/ProtectedRoute';
+import { AppLayout } from './components/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
 
-function WorkspacePlaceholder() {
-  return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-xl w-full rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-slate-900">ResolveAI</h1>
-          <StatusBadge label="Day 2 Skeleton Ready" tone="info" />
-        </div>
-        <p className="mt-3 text-sm text-slate-600">
-          Multi-tenant AI Customer Support Intelligence &amp; Human-in-the-Loop Copilot.
-        </p>
-        <div className="mt-6 rounded-lg bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-1">
-          <p>
-            <span className="font-semibold text-slate-800">Next milestone:</span> Connect
-            authentication and ticket CRUD APIs from Spring Boot.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const TicketsPage = lazy(() => import('./pages/TicketsPage'));
+const TicketDetailPage = lazy(() => import('./pages/TicketDetailPage'));
+const KnowledgeBasePage = lazy(() => import('./pages/KnowledgeBasePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+
+function RouteLoader() {
+  return <div className="p-8 text-sm text-slate-500">Loading view...</div>;
 }
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<WorkspacePlaceholder />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/tickets" element={<TicketsPage />} />
+                <Route path="/tickets/:ticketId" element={<TicketDetailPage />} />
+                <Route path="/knowledge" element={<KnowledgeBasePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
