@@ -1,5 +1,6 @@
 package com.resolveai.common;
 
+import com.resolveai.ai.AiServiceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,21 @@ public class GlobalExceptionHandler {
     ) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiError.of("FORBIDDEN", "You do not have permission to perform this action", request.getRequestURI()));
+    }
+
+    @ExceptionHandler(AiServiceException.class)
+    public ResponseEntity<ApiError> handleAiService(
+            AiServiceException ex,
+            HttpServletRequest request
+    ) {
+        boolean notConfigured = ex.getMessage() != null && ex.getMessage().contains("not configured");
+        String code = notConfigured ? "AI_NOT_CONFIGURED" : "AI_SERVICE_UNAVAILABLE";
+        String message = notConfigured
+                ? "AI draft generation is unavailable because the OpenAI API key is not configured on the server."
+                : "AI service is temporarily unavailable. Please retry in a moment.";
+        log.warn("AI service error on path={}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiError.of(code, message, request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)

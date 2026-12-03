@@ -1,5 +1,6 @@
 package com.resolveai.ticket;
 
+import com.resolveai.ai.AiServiceException;
 import com.resolveai.common.Enums;
 import com.resolveai.config.CorsConfig;
 import com.resolveai.config.SecurityConfig;
@@ -121,5 +122,21 @@ class TicketControllerWebTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ticketId.toString()))
                 .andExpect(jsonPath("$.analysisStatus").value("PENDING"));
+    }
+
+    @Test
+    void returns503WhenOpenAiKeyIsNotConfigured() throws Exception {
+        String agentToken = jwtService.generateToken(
+                new AuthenticatedUser(UUID.randomUUID(), UUID.randomUUID(), "agent@acme.com", Enums.Role.AGENT)
+        );
+        UUID ticketId = UUID.randomUUID();
+        when(ticketService.getTicket(ticketId))
+                .thenThrow(new AiServiceException("OpenAI API key is not configured"));
+
+        mockMvc.perform(get("/api/tickets/" + ticketId)
+                        .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("AI_NOT_CONFIGURED"))
+                .andExpect(jsonPath("$.message").value("AI draft generation is unavailable because the OpenAI API key is not configured on the server."));
     }
 }

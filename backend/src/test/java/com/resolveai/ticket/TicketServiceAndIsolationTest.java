@@ -19,8 +19,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -158,5 +162,21 @@ class TicketServiceAndIsolationTest {
                 new TicketDtos.UpdateStatusRequest(Enums.TicketStatus.IN_PROGRESS, null)
         );
         assertThat(reopened.resolvedAt()).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listTicketsBuildsSpecificationWithOptionalFiltersSafely() {
+        Ticket ticket = new Ticket(orgA, new Customer(orgA, "Priya", "priya@example.com"), "Billing", "Double charge");
+        ticket.setId(UUID.randomUUID());
+        when(ticketRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(ticket)));
+
+        var page = ticketService.listTickets(0, 10, null, null, null, null);
+        assertThat(page.totalElements()).isEqualTo(1);
+        assertThat(page.content()).hasSize(1);
+
+        var filtered = ticketService.listTickets(0, 10, Enums.TicketStatus.OPEN, Enums.Priority.HIGH, " Refund ", " charge ");
+        assertThat(filtered.content()).hasSize(1);
     }
 }

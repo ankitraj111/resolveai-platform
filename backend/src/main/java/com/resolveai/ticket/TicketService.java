@@ -12,16 +12,19 @@ import com.resolveai.message.MessageRepository;
 import com.resolveai.organization.Membership;
 import com.resolveai.organization.MembershipRepository;
 import com.resolveai.security.TenantContext;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -101,9 +104,29 @@ public class TicketService {
         String normalizedCategory = (category != null && !category.isBlank()) ? category.trim() : null;
         String normalizedSearch = (search != null && !search.isBlank()) ? search.trim() : null;
 
-        Page<Ticket> result = ticketRepository.findAllFiltered(
-                orgId, status, priority, normalizedCategory, normalizedSearch, pageable
-        );
+        Specification<Ticket> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("organizationId"), orgId));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (priority != null) {
+                predicates.add(cb.equal(root.get("priority"), priority));
+            }
+            if (normalizedCategory != null) {
+                predicates.add(cb.equal(cb.lower(root.get("category")), normalizedCategory.toLowerCase(Locale.ROOT)));
+            }
+            if (normalizedSearch != null) {
+                String pattern = "%" + normalizedSearch.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("title")), pattern),
+                        cb.like(cb.lower(root.get("description")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
+        Page<Ticket> result = ticketRepository.findAll(spec, pageable);
         List<TicketDtos.TicketSummary> content = result.getContent().stream()
                 .map(TicketDtos.TicketSummary::from)
                 .toList();
