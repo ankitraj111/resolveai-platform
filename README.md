@@ -81,6 +81,7 @@ See [docs/ml-label-mapping.md](docs/ml-label-mapping.md) and [ai-service/ml/eval
    ```bash
    docker compose -f infrastructure/docker-compose.yml --env-file .env up --build
    ```
+4. Cloud Deployment (Vercel + Render + Neon `pgvector`): see [docs/deployment.md](docs/deployment.md) and [render.yaml](render.yaml).
 
 ---
 

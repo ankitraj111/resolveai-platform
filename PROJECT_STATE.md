@@ -46,6 +46,9 @@
   - Implemented `AiGeneration`/`AiGenerationRepository`, `AiFeedback`/`AiFeedbackRepository`, `TicketEmbeddingVectorRepository` (org-scoped `RESOLVED`/`CLOSED` top-3 similar search), `AiQuotaService` (daily UTC per-org quota check -> `429 AI_QUOTA_EXCEEDED`).
   - Implemented `CopilotService` & `CopilotController` (`/generate-response`, `/generations`, `/similar`, `/approve`, `/reject`, `/feedback`) with PII masking before OpenAI calls, citations, and audit logs.
   - Implemented `AnalyticsService` & `AnalyticsController` (`/api/analytics/overview`, `/tickets-by-category`, `/tickets-by-priority`).
+- **Week 4 — Deployment Configuration & GitHub Actions CI Verified:**
+  - GitHub Actions CI run `#2` (`bad760d`) passed **all 3 jobs** (`Backend (Java 21 + Maven)`, `Frontend (Vitest + Build)`, `AI Service (Pytest)`).
+  - Added `frontend/vercel.json` (SPA rewrite), `render.yaml` (Render Blueprint for `resolveai-ai-service` + `resolveai-backend`), and `docs/deployment.md` (Neon `pgvector` + Render + Vercel guide).
   - **Test Scope Note:** `52/52` backend unit & `@WebMvcTest` tests pass (`KnowledgeServiceTest` 2, `CopilotServiceTest` 3, `KnowledgeAndAnalyticsWebTest` 3, plus previous 44) using mocked repositories; also fixed `/error` permitAll in `SecurityConfig` and partial-chunk cleanup (`deleteByDocumentId`) on ingestion failure. Live PostgreSQL + Flyway + `pgvector` SQL execution awaits Docker/Postgres connection.
 
 ## Blocked / Pending Prerequisites
