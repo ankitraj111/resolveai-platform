@@ -239,6 +239,92 @@ public class TicketService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<TicketDtos.MessageDto> listMessages(UUID ticketId) {
+        UUID orgId = TenantContext.requireOrganizationId();
+        Ticket ticket = findTenantTicket(ticketId, orgId);
+        Map<UUID, String> memberNames = membershipRepository.findAllByOrganizationIdOrderByCreatedAtAsc(orgId)
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        m -> m.getUser().getId(),
+                        m -> m.getUser().getFullName(),
+                        (a, b) -> a
+                ));
+        return messageRepository.findAllByOrganizationIdAndTicketIdOrderByCreatedAtAsc(orgId, ticketId)
+                .stream()
+                .map(m -> toMessageDto(m, ticket, memberNames))
+                .toList();
+    }
+
+    @Transactional
+    public TicketDtos.MessageDto addMessage(UUID ticketId, TicketDtos.CreateMessageRequest request) {
+        UUID orgId = TenantContext.requireOrganizationId();
+        UUID actorUserId = TenantContext.requireUserId();
+        Ticket ticket = findTenantTicket(ticketId, orgId);
+
+        String senderType = normalizeSenderType(request.senderType());
+        Message saved = messageRepository.save(
+                new Message(orgId, ticket.getId(), actorUserId, senderType, request.content().trim())
+        );
+
+        auditLogService.record(
+                orgId,
+                actorUserId,
+                "TICKET_MESSAGE_ADDED",
+                "TICKET",
+                ticket.getId(),
+                Map.of("senderType", senderType)
+        );
+
+        String senderName = membershipRepository.findByOrganizationIdAndUserId(orgId, actorUserId)
+                .map(m -> m.getUser().getFullName())
+                .orElse("Support Agent");
+        return new TicketDtos.MessageDto(
+                saved.getId(),
+                saved.getSenderType(),
+                senderName,
+                saved.getContent(),
+                saved.getCreatedAt()
+        );
+    }
+
+    private static String normalizeSenderType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "AGENT";
+        }
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        if (!"AGENT".equals(upper) && !"INTERNAL_NOTE".equals(upper)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_SENDER_TYPE",
+                    "Sender type must be AGENT or INTERNAL_NOTE"
+            );
+        }
+        return upper;
+    }
+
+    private static TicketDtos.MessageDto toMessageDto(
+            Message message,
+            Ticket ticket,
+            Map<UUID, String> memberNames
+    ) {
+        String senderName;
+        if ("CUSTOMER".equalsIgnoreCase(message.getSenderType())) {
+            senderName = ticket.getCustomer().getName();
+        } else if (message.getSenderId() != null) {
+            senderName = memberNames.getOrDefault(message.getSenderId(), "Support Agent");
+        } else {
+            senderName = "Support Agent";
+        }
+        return new TicketDtos.MessageDto(
+                message.getId(),
+                message.getSenderType(),
+                senderName,
+                message.getContent(),
+                message.getCreatedAt()
+        );
+    }
+
     private Ticket findTenantTicket(UUID ticketId, UUID orgId) {
         return ticketRepository.findByIdAndOrganizationId(ticketId, orgId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TICKET_NOT_FOUND", "Ticket not found"));

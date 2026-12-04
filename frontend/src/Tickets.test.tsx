@@ -1,9 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
+import { organizationApi } from './api/analyticsApi';
 import { ticketApi } from './api/ticketApi';
 import { TicketDetailPage } from './pages/TicketDetailPage';
 import { TicketsPage } from './pages/TicketsPage';
+
+vi.mock('./api/analyticsApi', () => ({
+  organizationApi: {
+    getCurrent: vi.fn(),
+    getMembers: vi.fn(),
+  },
+}));
 
 vi.mock('./api/ticketApi', () => ({
   ticketApi: {
@@ -11,6 +19,9 @@ vi.mock('./api/ticketApi', () => ({
     getTicket: vi.fn(),
     createTicket: vi.fn(),
     updateStatus: vi.fn(),
+    assignTicket: vi.fn(),
+    getMessages: vi.fn(),
+    addMessage: vi.fn(),
     runAnalysis: vi.fn(),
     getSimilarTickets: vi.fn(),
     getGenerations: vi.fn(),
@@ -21,6 +32,7 @@ vi.mock('./api/ticketApi', () => ({
 }));
 
 const mockedApi = vi.mocked(ticketApi);
+const mockedOrgApi = vi.mocked(organizationApi);
 
 describe('Tickets & AI Copilot Workflows', () => {
   beforeEach(() => {
@@ -134,6 +146,55 @@ describe('Tickets & AI Copilot Workflows', () => {
       createdAt: '2026-12-03T10:01:00Z',
     });
 
+    mockedOrgApi.getMembers.mockResolvedValueOnce([
+      {
+        userId: 'u-1',
+        fullName: 'Ankit Agent',
+        email: 'ankit@acme.com',
+        role: 'AGENT',
+        joinedAt: '2026-12-03T09:00:00Z',
+      },
+    ]);
+
+    mockedApi.getMessages.mockResolvedValueOnce([
+      {
+        id: 'm-1',
+        senderType: 'CUSTOMER',
+        senderName: 'Priya',
+        content: 'Charged Rs 999 twice.',
+        createdAt: '2026-12-03T10:00:00Z',
+      },
+    ]);
+
+    mockedApi.assignTicket.mockResolvedValueOnce({
+      id: 't-1',
+      title: 'Payment deducted but order missing',
+      description: 'Charged Rs 999 twice.',
+      customerName: 'Priya',
+      customerEmail: 'priya@example.com',
+      category: 'Payment',
+      priority: 'URGENT',
+      status: 'OPEN',
+      reviewStatus: 'NEEDS_REVIEW',
+      analysisStatus: 'COMPLETED',
+      analysisError: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      assignedUserId: 'u-1',
+      assignedUserName: 'Ankit Agent',
+      createdAt: '2026-12-03T10:00:00Z',
+      updatedAt: '2026-12-03T10:00:00Z',
+      latestPrediction: null,
+    });
+
+    mockedApi.addMessage.mockResolvedValueOnce({
+      id: 'm-2',
+      senderType: 'AGENT',
+      senderName: 'Ankit Agent',
+      content: 'Updated approved reply.',
+      createdAt: '2026-12-03T10:06:00Z',
+    });
+
     render(
       <MemoryRouter
         initialEntries={['/tickets/t-1']}
@@ -157,5 +218,21 @@ describe('Tickets & AI Copilot Workflows', () => {
       expect(mockedApi.approveGeneration).toHaveBeenCalledWith('g-1', 'Updated approved reply.');
     });
     expect(await screen.findByText('APPROVED')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Assigned agent'), { target: { value: 'u-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => {
+      expect(mockedApi.assignTicket).toHaveBeenCalledWith('t-1', 'u-1');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to Reply Box' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send Message' }));
+    await waitFor(() => {
+      expect(mockedApi.addMessage).toHaveBeenCalledWith('t-1', {
+        content: 'Updated approved reply.',
+        senderType: 'AGENT',
+      });
+    });
+    expect(await screen.findByText('Ankit Agent')).toBeInTheDocument();
   });
 });

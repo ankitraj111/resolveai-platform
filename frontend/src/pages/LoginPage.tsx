@@ -1,5 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { authApi } from '../api/authApi';
+import { BackendWakeupNotice } from '../components/BackendWakeupNotice';
 import { useAuth } from '../context/AuthContext';
 import { extractApiErrorMessage } from '../utils/errorUtils';
 
@@ -11,6 +13,10 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    void authApi.warmUpBackend();
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,6 +56,8 @@ export function LoginPage() {
             {error}
           </div>
         )}
+
+        <BackendWakeupNotice active={submitting} />
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
           <div>

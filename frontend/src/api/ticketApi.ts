@@ -1,11 +1,13 @@
 import apiClient from './client';
 import {
   AiGeneration,
+  CreateTicketMessageRequest,
   CreateTicketRequest,
   PageResponse,
   SimilarTicket,
   TicketDetail,
   TicketListQuery,
+  TicketMessage,
   TicketSummary,
   UpdateTicketStatusRequest,
 } from '../types/ticket';
@@ -31,6 +33,23 @@ export const ticketApi = {
 
   async updateStatus(id: string, payload: UpdateTicketStatusRequest): Promise<TicketDetail> {
     const { data } = await apiClient.patch<TicketDetail>(`/tickets/${id}/status`, payload);
+    return data;
+  },
+
+  async assignTicket(id: string, assignedUserId: string): Promise<TicketDetail> {
+    const { data } = await apiClient.patch<TicketDetail>(`/tickets/${id}/assign`, {
+      assignedUserId,
+    });
+    return data;
+  },
+
+  async getMessages(id: string): Promise<TicketMessage[]> {
+    const { data } = await apiClient.get<TicketMessage[]>(`/tickets/${id}/messages`);
+    return data;
+  },
+
+  async addMessage(id: string, payload: CreateTicketMessageRequest): Promise<TicketMessage> {
+    const { data } = await apiClient.post<TicketMessage>(`/tickets/${id}/messages`, payload);
     return data;
   },
 

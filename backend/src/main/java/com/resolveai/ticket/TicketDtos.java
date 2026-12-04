@@ -130,6 +130,25 @@ public final class TicketDtos {
         }
     }
 
+    public record CreateMessageRequest(
+            @NotBlank(message = "Message content is required")
+            @Size(max = 10000, message = "Message content must not exceed 10000 characters")
+            String content,
+
+            @Size(max = 32, message = "Sender type must not exceed 32 characters")
+            String senderType
+    ) {
+    }
+
+    public record MessageDto(
+            UUID id,
+            String senderType,
+            String senderName,
+            String content,
+            Instant createdAt
+    ) {
+    }
+
     public record TicketDetail(
             UUID id,
             String title,
@@ -141,6 +160,7 @@ public final class TicketDtos {
             Enums.TicketStatus status,
             Enums.ReviewStatus reviewStatus,
             Enums.AnalysisStatus analysisStatus,
+            UUID assignedUserId,
             String assignedUserName,
             Instant createdAt,
             Instant updatedAt,
@@ -161,6 +181,7 @@ public final class TicketDtos {
                     t.getStatus(),
                     t.getReviewStatus(),
                     t.getAnalysisStatus(),
+                    t.getAssignedUser() != null ? t.getAssignedUser().getId() : null,
                     t.getAssignedUser() != null ? t.getAssignedUser().getFullName() : null,
                     t.getCreatedAt(),
                     t.getUpdatedAt(),

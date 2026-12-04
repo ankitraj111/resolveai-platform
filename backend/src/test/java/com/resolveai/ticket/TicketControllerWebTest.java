@@ -139,4 +139,33 @@ class TicketControllerWebTest {
                 .andExpect(jsonPath("$.code").value("AI_NOT_CONFIGURED"))
                 .andExpect(jsonPath("$.message").value("AI draft generation is unavailable because the AI API key is not configured on the server."));
     }
+
+    @Test
+    void enforcesRbacAndAddsAgentMessage() throws Exception {
+        String viewerToken = jwtService.generateToken(
+                new AuthenticatedUser(UUID.randomUUID(), UUID.randomUUID(), "viewer@acme.com", Enums.Role.VIEWER)
+        );
+        String agentToken = jwtService.generateToken(
+                new AuthenticatedUser(UUID.randomUUID(), UUID.randomUUID(), "agent@acme.com", Enums.Role.AGENT)
+        );
+        UUID ticketId = UUID.randomUUID();
+        UUID msgId = UUID.randomUUID();
+        when(ticketService.addMessage(any(), any())).thenReturn(
+                new TicketDtos.MessageDto(msgId, "AGENT", "Agent One", "Refund initiated.", Instant.now())
+        );
+
+        mockMvc.perform(post("/api/tickets/" + ticketId + "/messages")
+                        .header("Authorization", "Bearer " + viewerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Attempt\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/tickets/" + ticketId + "/messages")
+                        .header("Authorization", "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Refund initiated.\",\"senderType\":\"AGENT\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.senderType").value("AGENT"))
+                .andExpect(jsonPath("$.senderName").value("Agent One"));
+    }
 }

@@ -9,9 +9,15 @@ interface AiCopilotPanelProps {
   ticketId: string;
   initialGenerations: AiGeneration[];
   onUpdated: (updated: AiGeneration) => void;
+  onUseApprovedDraft?: (text: string) => void;
 }
 
-export function AiCopilotPanel({ ticketId, initialGenerations, onUpdated }: AiCopilotPanelProps) {
+export function AiCopilotPanel({
+  ticketId,
+  initialGenerations,
+  onUpdated,
+  onUseApprovedDraft,
+}: AiCopilotPanelProps) {
   const latest = initialGenerations[0] ?? null;
   const [draftText, setDraftText] = useState(latest?.response ?? '');
   const [busy, setBusy] = useState(false);
@@ -136,6 +142,15 @@ export function AiCopilotPanel({ ticketId, initialGenerations, onUpdated }: AiCo
             >
               Reject Draft
             </button>
+            {latest.status === 'APPROVED' && onUseApprovedDraft && (
+              <button
+                type="button"
+                onClick={() => onUseApprovedDraft(latest.response)}
+                className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Copy to Reply Box
+              </button>
+            )}
           </div>
 
           <div className="border-t border-slate-200 pt-3">

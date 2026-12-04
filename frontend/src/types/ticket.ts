@@ -66,10 +66,26 @@ export interface AiGeneration {
 }
 
 export interface TicketDetail extends TicketSummary {
+  assignedUserId?: string | null;
   analysisError: string | null;
   resolutionNote: string | null;
   resolvedAt: string | null;
   latestPrediction: MlPrediction | null;
+}
+
+export type MessageSenderType = 'CUSTOMER' | 'AGENT' | 'INTERNAL_NOTE';
+
+export interface TicketMessage {
+  id: string;
+  senderType: MessageSenderType | string;
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface CreateTicketMessageRequest {
+  content: string;
+  senderType: 'AGENT' | 'INTERNAL_NOTE';
 }
 
 export interface PageResponse<T> {

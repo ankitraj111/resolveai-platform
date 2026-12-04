@@ -63,6 +63,10 @@ public class Message {
         return ticketId;
     }
 
+    public UUID getSenderId() {
+        return senderId;
+    }
+
     public String getSenderType() {
         return senderType;
     }

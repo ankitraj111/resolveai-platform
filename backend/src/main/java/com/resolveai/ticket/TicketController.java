@@ -94,4 +94,18 @@ public class TicketController {
     public List<TicketDtos.MlPredictionDto> listPredictions(@PathVariable UUID id) {
         return ticketService.listPredictions(id);
     }
+
+    @GetMapping("/{id}/messages")
+    public List<TicketDtos.MessageDto> listMessages(@PathVariable UUID id) {
+        return ticketService.listMessages(id);
+    }
+
+    @PostMapping("/{id}/messages")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    public ResponseEntity<TicketDtos.MessageDto> addMessage(
+            @PathVariable UUID id,
+            @Valid @RequestBody TicketDtos.CreateMessageRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ticketService.addMessage(id, request));
+    }
 }

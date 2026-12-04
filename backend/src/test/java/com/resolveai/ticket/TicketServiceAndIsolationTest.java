@@ -8,7 +8,10 @@ import com.resolveai.customer.Customer;
 import com.resolveai.customer.CustomerRepository;
 import com.resolveai.message.Message;
 import com.resolveai.message.MessageRepository;
+import com.resolveai.organization.Membership;
 import com.resolveai.organization.MembershipRepository;
+import com.resolveai.organization.Organization;
+import com.resolveai.user.User;
 import com.resolveai.security.AuthenticatedUser;
 import com.resolveai.security.TenantContext;
 import org.junit.jupiter.api.AfterEach;
@@ -178,5 +181,31 @@ class TicketServiceAndIsolationTest {
 
         var filtered = ticketService.listTickets(0, 10, Enums.TicketStatus.OPEN, Enums.Priority.HIGH, " Refund ", " charge ");
         assertThat(filtered.content()).hasSize(1);
+    }
+
+    @Test
+    void addsAndListsMessagesWithinTenantAndRejectsInvalidSenderType() {
+        UUID ticketId = UUID.randomUUID();
+        Customer customer = new Customer(orgA, "Priya", "priya@example.com");
+        Ticket ticket = new Ticket(orgA, customer, "Refund inquiry", "Charged twice");
+        ticket.setId(ticketId);
+
+        User agent = new User("agent@orga.com", "hash", "Agent A");
+        agent.setId(userA);
+        Membership membership = new Membership(new Organization("Org A", "FREE", 100), agent, Enums.Role.AGENT);
+
+        when(ticketRepository.findByIdAndOrganizationId(ticketId, orgA)).thenReturn(Optional.of(ticket));
+        when(membershipRepository.findByOrganizationIdAndUserId(orgA, userA)).thenReturn(Optional.of(membership));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var added = ticketService.addMessage(ticketId, new TicketDtos.CreateMessageRequest("Checking settlement status.", "INTERNAL_NOTE"));
+        assertThat(added.senderType()).isEqualTo("INTERNAL_NOTE");
+        assertThat(added.senderName()).isEqualTo("Agent A");
+        assertThat(added.content()).isEqualTo("Checking settlement status.");
+
+        assertThatThrownBy(() -> ticketService.addMessage(ticketId, new TicketDtos.CreateMessageRequest("Hi", "CUSTOMER")))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getCode())
+                .isEqualTo("INVALID_SENDER_TYPE");
     }
 }
