@@ -1,15 +1,14 @@
-import axios from 'axios';
 import apiClient from './client';
 import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from '../types/auth';
 
 export const authApi = {
   async warmUpBackend(): Promise<void> {
     const baseUrl = apiClient.defaults.baseURL || '';
-    if (!baseUrl.startsWith('http')) {
+    if (!baseUrl.startsWith('http') || typeof fetch !== 'function') {
       return;
     }
     const healthUrl = `${baseUrl.replace(/\/api\/?$/, '')}/actuator/health`;
-    await axios.get(healthUrl, { timeout: 65000 }).catch(() => undefined);
+    await fetch(healthUrl, { mode: 'no-cors' }).catch(() => undefined);
   },
 
   async login(payload: LoginRequest): Promise<AuthResponse> {
