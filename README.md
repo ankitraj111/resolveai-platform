@@ -3,8 +3,12 @@
 Multi-tenant SaaS platform that helps customer support teams triage tickets, classify issues with ML, analyze sentiment, enforce PII masking before external LLM calls, retrieve grounded company knowledge via RAG (`pgvector`), and draft responses with mandatory human agent approval.
 
 > **Current Implementation Status:**
-> - **Implemented & Tested:** Monorepo & Docker Compose topology, React + TypeScript SaaS UI (all 7 core screens, code-split, `10/10` Vitest tests), FastAPI ML Inference service (`5/5` Pytest tests, trained & evaluated `285 KB` TF-IDF + Logistic Regression model), Spring Boot 3 Security/JWT + TenantContext + Rate Limiter + PII Masking + PDFBox Chunking Pipeline + Prompt Safety + FastAPI & OpenAI HTTP Clients (`33/33` JUnit/MockMvc tests), and Flyway `V1__init.sql` + `demo_seed.sql`.
-> - **Pending Live PostgreSQL Connection & Deployment:** Executing `V1__init.sql` against PostgreSQL + `pgvector`, wiring JPA entities/repositories + Ticket CRUD/RAG orchestration endpoints, cross-tenant DB integration tests, and cloud deployment.
+> - **Implemented, Tested & Deployed Live:** Monorepo & Docker Compose topology, React + TypeScript SaaS UI (`10/10` Vitest tests, deployed on Vercel), FastAPI ML Inference service (`5/5` Pytest tests, `285 KB` TF-IDF + Logistic Regression model, deployed on Render), Spring Boot 3 Backend (`54/54` JUnit/MockMvc tests, JWT + TenantContext + Rate Limiter + PII Masking + PDFBox + Flyway `V1__init.sql` + JPA Specifications + RAG/Copilot orchestration, deployed on Render), and Neon PostgreSQL + `pgvector` (`0.8.7`).
+> - **Live URLs:**
+>   - **Frontend (Vercel):** `https://resolveai-platform.vercel.app`
+>   - **Backend API (Render):** `https://resolveai-backend-gmqb.onrender.com`
+>   - **AI/ML Inference Service (Render):** `https://resolveai-ai-service.onrender.com`
+> - **Note on OpenAI Features:** Auth, Ticket CRUD, Dashboard Analytics, and ML Triage (category/sentiment/priority) run live without an OpenAI key. Setting `OPENAI_API_KEY` on Render (`resolveai-backend`) unlocks PDF chunk embeddings, similar resolved ticket vector search, and AI Copilot response drafting (returns `503 AI_NOT_CONFIGURED` cleanly until set).
 
 ---
 

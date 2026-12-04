@@ -1,7 +1,7 @@
 # PROJECT_STATE.md — ResolveAI Live Progress
 
-**Last Updated:** 2026-12-03
-**Current Phase:** Week 1 — Security, JWT, TenantContext & Auth Frontend Complete (Awaiting Postgres/Docker for JPA + Flyway Execution)
+**Last Updated:** 2026-12-04
+**Current Phase:** MVP Complete & Deployed Live (Vercel Frontend + Render Spring Boot Backend & FastAPI ML Service + Neon `pgvector`)
 
 ## Completed
 - **Day 1 — Monorepo, Docs & Docker Setup:**
@@ -49,15 +49,19 @@
 - **Week 4 — Deployment Configuration & GitHub Actions CI Verified:**
   - GitHub Actions CI run `#2` (`bad760d`) passed **all 3 jobs** (`Backend (Java 21 + Maven)`, `Frontend (Vitest + Build)`, `AI Service (Pytest)`).
   - Added `frontend/vercel.json` (SPA rewrite), `render.yaml` (Render Blueprint for `resolveai-ai-service` + `resolveai-backend`), and `docs/deployment.md` (Neon `pgvector` + Render + Vercel guide).
-  - **Test Scope Note:** `52/52` backend unit & `@WebMvcTest` tests pass (`KnowledgeServiceTest` 2, `CopilotServiceTest` 3, `KnowledgeAndAnalyticsWebTest` 3, plus previous 44) using mocked repositories; also fixed `/error` permitAll in `SecurityConfig` and partial-chunk cleanup (`deleteByDocumentId`) on ingestion failure. Live PostgreSQL + Flyway + `pgvector` SQL execution awaits Docker/Postgres connection.
+- **Week 4 — Deployment Configuration, Live Cloud Deployment & E2E Verification:**
+  - GitHub Actions CI run `#6` (`98ee0c7`) passed **all 3 jobs** (`Backend (Java 21 + Maven)`, `Frontend (Vitest + Build)`, `AI Service (Pytest)`).
+  - **Neon PostgreSQL (`pgvector` `0.8.7` + `pgcrypto` `1.4`):** Flyway `V1__init.sql` applied cleanly against live Neon DB (`ep-holy-rice-bdcef2fu.c-8.us-east-2.aws.neon.tech`).
+  - **Render Services Live:**
+    - `resolveai-ai-service`: `https://resolveai-ai-service.onrender.com` (`/health` -> `model_loaded: true`, `v1.0.0`).
+    - `resolveai-backend`: `https://resolveai-backend-gmqb.onrender.com` (`/actuator/health` -> `UP`, CORS configured for `https://resolveai-platform.vercel.app`).
+  - **Vercel Frontend Live:** `https://resolveai-platform.vercel.app` (`frontend/vercel.json` SPA routing, `90000` ms Axios timeout for Render Free Tier cold starts).
+  - **Live E2E Fixes & Verification (`98ee0c7`):** Replaced nullable JPQL `LOWER(...)` ticket filter with `JpaSpecificationExecutor<Ticket>` (resolving PostgreSQL `lower(bytea)` error on `/api/tickets` list & search), added `GlobalExceptionHandler` mapping for `AiServiceException` (`503 AI_NOT_CONFIGURED` when `OPENAI_API_KEY` is blank), and verified live `login`, `/api/tickets`, search (`?search=duplicate`), category filter (`?category=Refund`), `/api/tickets/{id}` ML triage (`Refund` / `NEGATIVE` / `URGENT`), `POST /generate-response` (`503 AI_NOT_CONFIGURED`), and `/api/analytics/overview` (`200 OK`).
+  - **Test Counts:** Backend `54/54` (`./mvnw -B clean test` with unit & `@WebMvcTest` mocks; live SQL verified against Neon), Frontend `10/10` (`npm test && npm run build`), AI Service `5/5` (`pytest`).
 
-## Blocked / Pending Prerequisites
-- **PostgreSQL + pgvector (Docker Desktop or Neon/Supabase URL):** Needed to run `V1__init.sql` via Flyway and wire `User`, `Organization`, `Membership`, and `Ticket` JPA entities/repositories + `/api/auth/register` & `/api/auth/login`.
-
-## Next Task
-1. Connect PostgreSQL + `pgvector` (either install & start **Docker Desktop**, or provide a **Neon/Supabase** Postgres URL in `.env`).
-2. Add `spring-boot-starter-data-jpa`, `postgresql`, `flyway-core`, and `flyway-database-postgresql` to `backend/pom.xml`, run `V1__init.sql`, and implement `User` / `Organization` / `Membership` persistence + `/api/auth/register` & `/api/auth/login`.
-3. Proceed to Day 5–6 (Ticket CRUD backend + frontend + cross-tenant isolation tests).
+## Optional Production Configuration
+- **OpenAI API Key (`resolveai-backend` on Render):** Add `OPENAI_API_KEY` in Render Environment Variables to activate RAG draft generation (`POST /api/tickets/{id}/generate-response`), similar ticket embeddings, and PDF Knowledge Base ingestion (`POST /api/knowledge/documents`). Until set, AI draft generation cleanly returns `503 AI_NOT_CONFIGURED`.
+- **Demo Seed Data (Optional):** Run `backend/src/main/resources/db/seed/demo_seed.sql` in Neon SQL Editor if you want pre-populated demo tickets and the `demo.admin@resolveai.dev` / `Demo@1234` account. (Render Free Tier services spin down after ~15 min inactivity and take ~45-75s on cold start.)
 
 ## Key Architecture Decisions Locked
 - **Embedding Model & Dimension:** OpenAI `text-embedding-3-small` -> `VECTOR(1536)`.
