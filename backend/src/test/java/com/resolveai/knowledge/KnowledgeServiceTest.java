@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -97,8 +99,10 @@ class KnowledgeServiceTest {
 
         assertThat(dto.status()).isEqualTo(Enums.DocumentStatus.FAILED);
         assertThat(dto.errorMessage()).contains("OpenAI timeout");
-        verify(chunkVectorRepository).insertChunk(eq(orgId), eq(docId), eq(0), eq(1), eq("Chunk one"), any());
-        verify(chunkVectorRepository).deleteByDocumentId(orgId, docId);
+        InOrder ordered = inOrder(documentRepository, chunkVectorRepository);
+        ordered.verify(documentRepository).flush();
+        ordered.verify(chunkVectorRepository).insertChunk(eq(orgId), eq(docId), eq(0), eq(1), eq("Chunk one"), any());
+        ordered.verify(chunkVectorRepository).deleteByDocumentId(orgId, docId);
     }
 
     @Test

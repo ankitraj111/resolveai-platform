@@ -95,6 +95,8 @@ public class KnowledgeService {
         );
         document.setStatus(Enums.DocumentStatus.PROCESSING);
         documentRepository.save(document);
+        // Flush before raw JDBC inserts into document_chunks so the parent row satisfies FK checks.
+        documentRepository.flush();
 
         try (InputStream storedStream = fileStorageService.load(storagePath)) {
             List<PdfTextExtractor.PageText> pages = pdfTextExtractor.extractPages(storedStream);
