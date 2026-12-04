@@ -60,7 +60,7 @@ public class GlobalExceptionHandler {
         boolean notConfigured = ex.getMessage() != null && ex.getMessage().contains("not configured");
         String code = notConfigured ? "AI_NOT_CONFIGURED" : "AI_SERVICE_UNAVAILABLE";
         String message = notConfigured
-                ? "AI draft generation is unavailable because the OpenAI API key is not configured on the server."
+                ? "AI draft generation is unavailable because the AI API key is not configured on the server."
                 : "AI service is temporarily unavailable. Please retry in a moment.";
         log.warn("AI service error on path={}: {}", request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

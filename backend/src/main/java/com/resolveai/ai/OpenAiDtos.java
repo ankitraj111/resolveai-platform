@@ -70,4 +70,63 @@ public final class OpenAiDtos {
             TokenUsage tokenUsage
     ) {
     }
+
+    public record GeminiPart(
+            String text
+    ) {
+    }
+
+    public record GeminiContent(
+            String role,
+            List<GeminiPart> parts
+    ) {
+    }
+
+    public record GeminiEmbedRequest(
+            String model,
+            GeminiContent content,
+            int outputDimensionality
+    ) {
+    }
+
+    public record GeminiEmbedValues(
+            List<Double> values
+    ) {
+    }
+
+    public record GeminiEmbedResponse(
+            GeminiEmbedValues embedding
+    ) {
+    }
+
+    public record GeminiGenerationConfig(
+            double temperature
+    ) {
+    }
+
+    public record GeminiGenerateRequest(
+            GeminiContent systemInstruction,
+            List<GeminiContent> contents,
+            GeminiGenerationConfig generationConfig
+    ) {
+    }
+
+    public record GeminiCandidate(
+            GeminiContent content
+    ) {
+    }
+
+    public record GeminiUsageMetadata(
+            int promptTokenCount,
+            int candidatesTokenCount,
+            int totalTokenCount
+    ) {
+    }
+
+    public record GeminiGenerateResponse(
+            List<GeminiCandidate> candidates,
+            GeminiUsageMetadata usageMetadata,
+            String modelVersion
+    ) {
+    }
 }

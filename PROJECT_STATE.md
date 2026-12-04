@@ -57,10 +57,11 @@
     - `resolveai-backend`: `https://resolveai-backend-gmqb.onrender.com` (`/actuator/health` -> `UP`, CORS configured for `https://resolveai-platform.vercel.app`).
   - **Vercel Frontend Live:** `https://resolveai-platform.vercel.app` (`frontend/vercel.json` SPA routing, `90000` ms Axios timeout for Render Free Tier cold starts).
   - **Live E2E Fixes & Verification (`98ee0c7`):** Replaced nullable JPQL `LOWER(...)` ticket filter with `JpaSpecificationExecutor<Ticket>` (resolving PostgreSQL `lower(bytea)` error on `/api/tickets` list & search), added `GlobalExceptionHandler` mapping for `AiServiceException` (`503 AI_NOT_CONFIGURED` when `OPENAI_API_KEY` is blank), and verified live `login`, `/api/tickets`, search (`?search=duplicate`), category filter (`?category=Refund`), `/api/tickets/{id}` ML triage (`Refund` / `NEGATIVE` / `URGENT`), `POST /generate-response` (`503 AI_NOT_CONFIGURED`), and `/api/analytics/overview` (`200 OK`).
-  - **Test Counts:** Backend `54/54` (`./mvnw -B clean test` with unit & `@WebMvcTest` mocks; live SQL verified against Neon), Frontend `10/10` (`npm test && npm run build`), AI Service `5/5` (`pytest`).
+  - **Test Counts:** Backend `56/56` (`./mvnw -B clean test` with unit & `@WebMvcTest` mocks; live SQL verified against Neon), Frontend `10/10` (`npm test && npm run build`), AI Service `5/5` (`pytest`).
+  - **LLM Provider Flexibility:** `OpenAiClient` supports both OpenAI (`gpt-4o-mini` + `text-embedding-3-small`) and Google Gemini (`gemini-3.5-flash-lite` + `gemini-embedding-001` with `outputDimensionality: 1536`, auto-detected for `AQ.` / `AIza` keys or `GEMINI_API_KEY`).
 
 ## Optional Production Configuration
-- **OpenAI API Key (`resolveai-backend` on Render):** Add `OPENAI_API_KEY` in Render Environment Variables to activate RAG draft generation (`POST /api/tickets/{id}/generate-response`), similar ticket embeddings, and PDF Knowledge Base ingestion (`POST /api/knowledge/documents`). Until set, AI draft generation cleanly returns `503 AI_NOT_CONFIGURED`.
+- **LLM API Key (`resolveai-backend` on Render):** Set either `GEMINI_API_KEY` (Google Gemini) or `OPENAI_API_KEY` (OpenAI) in Render Environment Variables to activate RAG draft generation (`POST /api/tickets/{id}/generate-response`), similar ticket embeddings, and PDF Knowledge Base ingestion (`POST /api/knowledge/documents`). Until set, AI draft generation cleanly returns `503 AI_NOT_CONFIGURED`.
 - **Demo Seed Data (Optional):** Run `backend/src/main/resources/db/seed/demo_seed.sql` in Neon SQL Editor if you want pre-populated demo tickets and the `demo.admin@resolveai.dev` / `Demo@1234` account. (Render Free Tier services spin down after ~15 min inactivity and take ~45-75s on cold start.)
 
 ## Key Architecture Decisions Locked

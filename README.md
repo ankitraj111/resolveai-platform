@@ -3,12 +3,12 @@
 Multi-tenant SaaS platform that helps customer support teams triage tickets, classify issues with ML, analyze sentiment, enforce PII masking before external LLM calls, retrieve grounded company knowledge via RAG (`pgvector`), and draft responses with mandatory human agent approval.
 
 > **Current Implementation Status:**
-> - **Implemented, Tested & Deployed Live:** Monorepo & Docker Compose topology, React + TypeScript SaaS UI (`10/10` Vitest tests, deployed on Vercel), FastAPI ML Inference service (`5/5` Pytest tests, `285 KB` TF-IDF + Logistic Regression model, deployed on Render), Spring Boot 3 Backend (`54/54` JUnit/MockMvc tests, JWT + TenantContext + Rate Limiter + PII Masking + PDFBox + Flyway `V1__init.sql` + JPA Specifications + RAG/Copilot orchestration, deployed on Render), and Neon PostgreSQL + `pgvector` (`0.8.7`).
+> - **Implemented, Tested & Deployed Live:** Monorepo & Docker Compose topology, React + TypeScript SaaS UI (`10/10` Vitest tests, deployed on Vercel), FastAPI ML Inference service (`5/5` Pytest tests, `285 KB` TF-IDF + Logistic Regression model, deployed on Render), Spring Boot 3 Backend (`56/56` JUnit/MockMvc tests, JWT + TenantContext + Rate Limiter + PII Masking + PDFBox + Flyway `V1__init.sql` + JPA Specifications + OpenAI/Gemini RAG & Copilot orchestration, deployed on Render), and Neon PostgreSQL + `pgvector` (`0.8.7`).
 > - **Live URLs:**
 >   - **Frontend (Vercel):** `https://resolveai-platform.vercel.app`
 >   - **Backend API (Render):** `https://resolveai-backend-gmqb.onrender.com`
 >   - **AI/ML Inference Service (Render):** `https://resolveai-ai-service.onrender.com`
-> - **Note on OpenAI Features:** Auth, Ticket CRUD, Dashboard Analytics, and ML Triage (category/sentiment/priority) run live without an OpenAI key. Setting `OPENAI_API_KEY` on Render (`resolveai-backend`) unlocks PDF chunk embeddings, similar resolved ticket vector search, and AI Copilot response drafting (returns `503 AI_NOT_CONFIGURED` cleanly until set).
+> - **LLM Support (OpenAI or Google Gemini):** Auth, Ticket CRUD, Dashboard Analytics, and ML Triage (category/sentiment/priority) run live without an external LLM key. Setting `GEMINI_API_KEY` (`gemini-3.5-flash-lite` + `gemini-embedding-001` at `1536` dims) or `OPENAI_API_KEY` on Render (`resolveai-backend`) unlocks PDF chunk embeddings, similar resolved ticket vector search, and AI Copilot response drafting (returns `503 AI_NOT_CONFIGURED` cleanly until set).
 
 ---
 

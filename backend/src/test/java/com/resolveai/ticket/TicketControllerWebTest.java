@@ -131,12 +131,12 @@ class TicketControllerWebTest {
         );
         UUID ticketId = UUID.randomUUID();
         when(ticketService.getTicket(ticketId))
-                .thenThrow(new AiServiceException("OpenAI API key is not configured"));
+                .thenThrow(new AiServiceException("AI API key is not configured"));
 
         mockMvc.perform(get("/api/tickets/" + ticketId)
                         .header("Authorization", "Bearer " + agentToken))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("AI_NOT_CONFIGURED"))
-                .andExpect(jsonPath("$.message").value("AI draft generation is unavailable because the OpenAI API key is not configured on the server."));
+                .andExpect(jsonPath("$.message").value("AI draft generation is unavailable because the AI API key is not configured on the server."));
     }
 }
