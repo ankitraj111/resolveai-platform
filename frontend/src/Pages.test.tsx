@@ -280,8 +280,6 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
     localStorage.clear();
     mockedAuth.login.mockResolvedValueOnce({
       accessToken: 'jwt-agent',
-      tokenType: 'Bearer',
-      expiresInMs: 86400000,
       user: {
         userId: 'u-2',
         organizationId: 'org-1',
