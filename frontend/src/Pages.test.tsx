@@ -53,6 +53,11 @@ vi.mock('./api/ticketApi', () => ({
     listTickets: vi.fn(),
     getTicket: vi.fn(),
     getMessages: vi.fn(),
+    getGenerations: vi.fn(),
+    getSimilarTickets: vi.fn(),
+    generateResponse: vi.fn(),
+    approveGeneration: vi.fn(),
+    rejectGeneration: vi.fn(),
   },
 }));
 
@@ -112,12 +117,86 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
     ]);
     mockedAnalytics.getByPriority.mockResolvedValueOnce([{ priority: 'URGENT', count: 4 }]);
     mockedTicket.listTickets.mockResolvedValueOnce({
-      content: [],
+      content: [
+        {
+          id: '1042abcd-0000-0000-0000-000000000001',
+          title: 'Payment deducted, order not delivered',
+          description: 'Charged twice.',
+          customerName: 'Priya',
+          customerEmail: 'priya@example.com',
+          category: 'Payment',
+          priority: 'HIGH',
+          status: 'OPEN',
+          reviewStatus: 'NEEDS_REVIEW',
+          analysisStatus: 'COMPLETED',
+          assignedUserName: null,
+          createdAt: '2026-12-03T10:00:00Z',
+          updatedAt: '2026-12-03T10:00:00Z',
+        },
+      ],
       page: 0,
-      size: 5,
-      totalElements: 0,
-      totalPages: 0,
+      size: 6,
+      totalElements: 1,
+      totalPages: 1,
     });
+    mockedTicket.getTicket.mockResolvedValueOnce({
+      id: '1042abcd-0000-0000-0000-000000000001',
+      title: 'Payment deducted, order not delivered',
+      description: 'Charged twice.',
+      customerName: 'Priya',
+      customerEmail: 'priya@example.com',
+      category: 'Payment',
+      priority: 'HIGH',
+      status: 'OPEN',
+      reviewStatus: 'NEEDS_REVIEW',
+      analysisStatus: 'COMPLETED',
+      analysisError: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      assignedUserName: null,
+      createdAt: '2026-12-03T10:00:00Z',
+      updatedAt: '2026-12-03T10:00:00Z',
+      latestPrediction: {
+        id: 'p-1',
+        modelName: 'tfidf-logreg',
+        modelVersion: 'v1.0.0',
+        sentiment: 'NEGATIVE',
+        category: 'Payment',
+        categoryConfidence: 0.52,
+        predictedPriority: 'HIGH',
+        source: 'RULE_BASED',
+        createdAt: '2026-12-03T10:00:01Z',
+      },
+    });
+    mockedTicket.getGenerations.mockResolvedValueOnce([
+      {
+        id: 'g-1',
+        modelName: 'gemini-3.5-flash-lite',
+        response: 'As per our policy, deducted amounts are reviewed within 5 to 7 days.',
+        status: 'DRAFT',
+        citations: [
+          {
+            chunkId: 'c-1',
+            documentId: 'd-1',
+            documentName: 'refund-policy.pdf',
+            pageNumber: 2,
+            chunkIndex: 0,
+            excerpt: 'Refund policy excerpt',
+          },
+        ],
+        reviewedByEmail: null,
+        reviewedAt: null,
+        createdAt: '2026-12-03T10:00:02Z',
+      },
+    ]);
+    mockedTicket.getSimilarTickets.mockResolvedValueOnce([
+      {
+        ticketId: '0987abcd-0000-0000-0000-000000000001',
+        title: 'Previous refund',
+        resolutionNote: 'Settled.',
+        similarityScore: 0.88,
+      },
+    ]);
 
     render(
       <AuthProvider>
@@ -127,10 +206,11 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
       </AuthProvider>
     );
 
-    expect(await screen.findByText('Support Overview')).toBeInTheDocument();
-    expect(screen.getByText('24')).toBeInTheDocument();
-    expect(screen.getByText('Payment')).toBeInTheDocument();
-    expect(screen.getByText('URGENT')).toBeInTheDocument();
+    expect(await screen.findByText(/My queue/i)).toBeInTheDocument();
+    expect(screen.getByText('Payment deducted, order not delivered')).toBeInTheDocument();
+    expect(await screen.findByText(/Needs review: category confidence is below 0\.60/i)).toBeInTheDocument();
+    expect(screen.getByText(/refund-policy\.pdf · p\.2/)).toBeInTheDocument();
+    expect(screen.getByText(/Similar: TKT-0987/)).toBeInTheDocument();
   });
 
   it('renders workspace profile and members in SettingsPage', async () => {
