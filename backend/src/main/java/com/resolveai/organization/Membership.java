@@ -69,6 +69,10 @@ public class Membership {
         return role;
     }
 
+    public void setRole(Enums.Role role) {
+        this.role = role;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

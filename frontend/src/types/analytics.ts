@@ -34,3 +34,24 @@ export interface OrganizationMember {
   role: Role;
   joinedAt: string;
 }
+
+export interface AddMemberRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  role: Role;
+}
+
+export interface UpdateOrganizationRequest {
+  name: string;
+  dailyAiQuota: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorEmail: string;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  createdAt: string;
+}

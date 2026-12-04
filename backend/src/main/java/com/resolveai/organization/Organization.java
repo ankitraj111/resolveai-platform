@@ -55,12 +55,20 @@ public class Organization {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getPlan() {
         return plan;
     }
 
     public int getDailyAiQuota() {
         return dailyAiQuota;
+    }
+
+    public void setDailyAiQuota(int dailyAiQuota) {
+        this.dailyAiQuota = dailyAiQuota;
     }
 
     public Instant getCreatedAt() {

@@ -30,7 +30,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
-      navigate('/dashboard');
+      navigate('/');
     } catch (err) {
       setError(
         extractApiErrorMessage(err, 'Unable to sign in. Verify your credentials and backend connection.')

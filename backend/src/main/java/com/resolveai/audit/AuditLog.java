@@ -79,7 +79,27 @@ public class AuditLog {
         return organizationId;
     }
 
+    public UUID getUserId() {
+        return userId;
+    }
+
     public String getAction() {
         return action;
+    }
+
+    public String getResourceType() {
+        return resourceType;
+    }
+
+    public UUID getResourceId() {
+        return resourceId;
+    }
+
+    public Map<String, Object> getDetails() {
+        return details;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

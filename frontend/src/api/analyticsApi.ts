@@ -1,11 +1,15 @@
 import apiClient from './client';
 import {
+  AddMemberRequest,
   AnalyticsOverview,
+  AuditLogEntry,
   CategoryMetric,
   OrganizationInfo,
   OrganizationMember,
   PriorityMetric,
+  UpdateOrganizationRequest,
 } from '../types/analytics';
+import { Role } from '../types/common';
 
 export const analyticsApi = {
   async getOverview(): Promise<AnalyticsOverview> {
@@ -32,6 +36,30 @@ export const organizationApi = {
 
   async getMembers(): Promise<OrganizationMember[]> {
     const { data } = await apiClient.get<OrganizationMember[]>('/organizations/members');
+    return data;
+  },
+};
+
+export const adminApi = {
+  async addMember(payload: AddMemberRequest): Promise<OrganizationMember> {
+    const { data } = await apiClient.post<OrganizationMember>('/admin/members', payload);
+    return data;
+  },
+
+  async updateMemberRole(userId: string, role: Role): Promise<OrganizationMember> {
+    const { data } = await apiClient.patch<OrganizationMember>(`/admin/members/${userId}/role`, {
+      role,
+    });
+    return data;
+  },
+
+  async updateOrganization(payload: UpdateOrganizationRequest): Promise<OrganizationInfo> {
+    const { data } = await apiClient.patch<OrganizationInfo>('/admin/organization', payload);
+    return data;
+  },
+
+  async getAuditLogs(): Promise<AuditLogEntry[]> {
+    const { data } = await apiClient.get<AuditLogEntry[]>('/admin/audit-logs');
     return data;
   },
 };

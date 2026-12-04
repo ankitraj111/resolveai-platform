@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { organizationApi } from '../api/analyticsApi';
 import { StatusBadge } from '../components/StatusBadge';
+import { useAuth } from '../context/AuthContext';
 import { OrganizationInfo, OrganizationMember } from '../types/analytics';
 import { formatShortDate } from '../utils/badgeUtils';
 import { extractApiErrorMessage } from '../utils/errorUtils';
 
 export function SettingsPage() {
+  const { user } = useAuth();
   const [org, setOrg] = useState<OrganizationInfo | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,11 +41,21 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Organization Settings</h1>
-        <p className="text-sm text-slate-600">
-          Workspace profile, AI daily request quota, and team memberships
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Organization Settings</h1>
+          <p className="text-sm text-slate-600">
+            Workspace profile, AI daily request quota, and team memberships
+          </p>
+        </div>
+        {user?.role === 'ADMIN' && (
+          <Link
+            to="/admin"
+            className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+          >
+            Manage Team &amp; Quotas in Admin Console →
+          </Link>
+        )}
       </div>
 
       {error && (

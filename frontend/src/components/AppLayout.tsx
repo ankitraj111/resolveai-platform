@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from './StatusBadge';
 
-const NAV_ITEMS = [
+const WORKSPACE_NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/tickets', label: 'Tickets' },
   { to: '/knowledge', label: 'Knowledge Base' },
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -21,7 +22,7 @@ export function AppLayout() {
             <StatusBadge label={user?.role ?? 'AGENT'} tone="info" />
           </div>
           <nav className="mt-6 space-y-1">
-            {NAV_ITEMS.map((item) => (
+            {WORKSPACE_NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -36,6 +37,35 @@ export function AppLayout() {
                 {item.label}
               </NavLink>
             ))}
+
+            {isAdmin && (
+              <div className="pt-4 mt-4 border-t border-slate-800 space-y-1">
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Administration
+                </p>
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-indigo-200 hover:bg-slate-800/60 hover:text-white'
+                    }`
+                  }
+                >
+                  Admin Console
+                </NavLink>
+              </div>
+            )}
+
+            <div className="pt-4 mt-4 border-t border-slate-800">
+              <NavLink
+                to="/portal"
+                className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-white"
+              >
+                Switch to User Portal →
+              </NavLink>
+            </div>
           </nav>
         </div>
 

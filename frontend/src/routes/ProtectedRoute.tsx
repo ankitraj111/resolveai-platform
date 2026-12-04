@@ -1,7 +1,16 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Role } from '../types/common';
 
-export function ProtectedRoute() {
+interface ProtectedRouteProps {
+  allowedRoles?: Role[];
+}
+
+export function roleHomePath(role?: Role): string {
+  return role === 'VIEWER' ? '/portal' : '/dashboard';
+}
+
+export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -14,6 +23,10 @@ export function ProtectedRoute() {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to={roleHomePath(user.role)} replace />;
   }
 
   return <Outlet />;

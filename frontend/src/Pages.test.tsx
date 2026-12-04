@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
-import { analyticsApi, organizationApi } from './api/analyticsApi';
+import { adminApi, analyticsApi, organizationApi } from './api/analyticsApi';
 import { knowledgeApi } from './api/knowledgeApi';
+import { ticketApi } from './api/ticketApi';
+import { AuthProvider } from './context/AuthContext';
+import { AdminPage } from './pages/AdminPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { UserPortalPage } from './pages/UserPortalPage';
 
 vi.mock('./api/knowledgeApi', () => ({
   knowledgeApi: {
@@ -24,11 +29,27 @@ vi.mock('./api/analyticsApi', () => ({
     getCurrent: vi.fn(),
     getMembers: vi.fn(),
   },
+  adminApi: {
+    addMember: vi.fn(),
+    updateMemberRole: vi.fn(),
+    updateOrganization: vi.fn(),
+    getAuditLogs: vi.fn(),
+  },
+}));
+
+vi.mock('./api/ticketApi', () => ({
+  ticketApi: {
+    listTickets: vi.fn(),
+    getTicket: vi.fn(),
+    getMessages: vi.fn(),
+  },
 }));
 
 const mockedKnowledge = vi.mocked(knowledgeApi);
 const mockedAnalytics = vi.mocked(analyticsApi);
 const mockedOrg = vi.mocked(organizationApi);
+const mockedAdmin = vi.mocked(adminApi);
+const mockedTicket = vi.mocked(ticketApi);
 
 describe('Knowledge Base, Dashboard & Settings Pages', () => {
   beforeEach(() => {
@@ -78,8 +99,21 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
       { category: 'Delivery', count: 12 },
     ]);
     mockedAnalytics.getByPriority.mockResolvedValueOnce([{ priority: 'URGENT', count: 4 }]);
+    mockedTicket.listTickets.mockResolvedValueOnce({
+      content: [],
+      page: 0,
+      size: 5,
+      totalElements: 0,
+      totalPages: 0,
+    });
 
-    render(<DashboardPage />);
+    render(
+      <AuthProvider>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <DashboardPage />
+        </MemoryRouter>
+      </AuthProvider>
+    );
 
     expect(await screen.findByText('Support Overview')).toBeInTheDocument();
     expect(screen.getByText('24')).toBeInTheDocument();
@@ -105,10 +139,128 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
       },
     ]);
 
-    render(<SettingsPage />);
+    render(
+      <AuthProvider>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <SettingsPage />
+        </MemoryRouter>
+      </AuthProvider>
+    );
 
     expect(await screen.findByText('Acme Support')).toBeInTheDocument();
     expect(screen.getByText('100 requests / day')).toBeInTheDocument();
     expect(screen.getByText('Ankit Raj')).toBeInTheDocument();
+  });
+
+  it('provisions members and displays audit logs in AdminPage', async () => {
+    mockedOrg.getCurrent.mockResolvedValueOnce({
+      id: 'org-1',
+      name: 'Acme Support',
+      plan: 'FREE',
+      dailyAiQuota: 100,
+      createdAt: '2026-12-03T10:00:00Z',
+    });
+    mockedOrg.getMembers.mockResolvedValueOnce([
+      {
+        userId: 'u-1',
+        fullName: 'Ankit Raj',
+        email: 'ankit@acme.com',
+        role: 'ADMIN',
+        joinedAt: '2026-12-03T10:00:00Z',
+      },
+    ]);
+    mockedAdmin.getAuditLogs.mockResolvedValueOnce([
+      {
+        id: 'log-1',
+        actorEmail: 'ankit@acme.com',
+        action: 'WORKSPACE_REGISTERED',
+        resourceType: 'ORGANIZATION',
+        resourceId: 'org-1',
+        createdAt: '2026-12-03T10:00:00Z',
+      },
+    ]);
+    mockedAdmin.addMember.mockResolvedValueOnce({
+      userId: 'u-2',
+      fullName: 'Riya Portal',
+      email: 'riya@acme.com',
+      role: 'VIEWER',
+      joinedAt: '2026-12-04T10:00:00Z',
+    });
+    mockedAdmin.getAuditLogs.mockResolvedValueOnce([]);
+
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AdminPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Admin Console')).toBeInTheDocument();
+    expect(screen.getByText('WORKSPACE_REGISTERED')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Riya Portal' } });
+    fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'riya@acme.com' } });
+    fireEvent.change(screen.getByLabelText(/Temporary password/i), { target: { value: 'StrongPass@1' } });
+    fireEvent.change(screen.getByLabelText('New member role'), { target: { value: 'VIEWER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create User' }));
+
+    await waitFor(() => {
+      expect(mockedAdmin.addMember).toHaveBeenCalledWith({
+        fullName: 'Riya Portal',
+        email: 'riya@acme.com',
+        password: 'StrongPass@1',
+        role: 'VIEWER',
+      });
+    });
+    expect(await screen.findByText('Riya Portal')).toBeInTheDocument();
+  });
+
+  it('hides internal notes in UserPortalPage detail view', async () => {
+    mockedTicket.getTicket.mockResolvedValueOnce({
+      id: 't-1',
+      title: 'Order delayed',
+      description: 'Package stuck in transit.',
+      customerName: 'Riya',
+      customerEmail: 'riya@example.com',
+      category: 'Delivery',
+      priority: 'HIGH',
+      status: 'IN_PROGRESS',
+      reviewStatus: 'NOT_REQUIRED',
+      analysisStatus: 'COMPLETED',
+      analysisError: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      assignedUserName: 'Agent A',
+      createdAt: '2026-12-04T10:00:00Z',
+      updatedAt: '2026-12-04T10:00:00Z',
+      latestPrediction: null,
+    });
+    mockedTicket.getMessages.mockResolvedValueOnce([
+      {
+        id: 'm-1',
+        senderType: 'AGENT',
+        senderName: 'Agent A',
+        content: 'We are tracking this shipment for you.',
+        createdAt: '2026-12-04T10:05:00Z',
+      },
+      {
+        id: 'm-2',
+        senderType: 'INTERNAL_NOTE',
+        senderName: 'Agent A',
+        content: 'Secret internal finance escalation note',
+        createdAt: '2026-12-04T10:06:00Z',
+      },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/portal/tickets/t-1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Routes>
+          <Route path="/portal/tickets/:ticketId" element={<UserPortalPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Order delayed')).toBeInTheDocument();
+    expect(screen.getByText('We are tracking this shipment for you.')).toBeInTheDocument();
+    expect(screen.queryByText('Secret internal finance escalation note')).not.toBeInTheDocument();
   });
 });
