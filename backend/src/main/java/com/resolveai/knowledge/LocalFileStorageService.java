@@ -22,7 +22,7 @@ public class LocalFileStorageService implements FileStorageService {
     private final long maxFileSizeBytes;
 
     public LocalFileStorageService(
-            @Value("${app.storage.dir:../storage}") String storageDir,
+            @Value("${app.storage.dir:./storage}") String storageDir,
             KnowledgeProperties knowledgeProperties
     ) {
         this.rootDir = Path.of(storageDir).toAbsolutePath().normalize();

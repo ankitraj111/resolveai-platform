@@ -32,7 +32,7 @@ app:
     secret: ${JWT_SECRET:dev-only-override-in-env-at-least-32-bytes-long-secret-key}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   storage:
-    dir: ${FILE_STORAGE_DIR:../storage}
+    dir: ${FILE_STORAGE_DIR:./storage}
   knowledge:
     max-file-size-bytes: 10485760
     max-pages: 50
