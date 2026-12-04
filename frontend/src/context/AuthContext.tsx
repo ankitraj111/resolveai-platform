@@ -7,8 +7,8 @@ const TOKEN_STORAGE_KEY = 'resolveai_token';
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
-  login: (payload: LoginRequest) => Promise<void>;
-  register: (payload: RegisterRequest) => Promise<void>;
+  login: (payload: LoginRequest) => Promise<AuthUser>;
+  register: (payload: RegisterRequest) => Promise<AuthUser>;
   logout: () => void;
 }
 
@@ -46,17 +46,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const applySession = (res: AuthResponse) => {
+  const applySession = (res: AuthResponse): AuthUser => {
     localStorage.setItem(TOKEN_STORAGE_KEY, res.accessToken);
     setUser(res.user);
+    return res.user;
   };
 
-  const login = async (payload: LoginRequest) => {
-    applySession(await authApi.login(payload));
+  const login = async (payload: LoginRequest): Promise<AuthUser> => {
+    return applySession(await authApi.login(payload));
   };
 
-  const register = async (payload: RegisterRequest) => {
-    applySession(await authApi.register(payload));
+  const register = async (payload: RegisterRequest): Promise<AuthUser> => {
+    return applySession(await authApi.register(payload));
   };
 
   const logout = () => {

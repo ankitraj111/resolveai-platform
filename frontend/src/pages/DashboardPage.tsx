@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { analyticsApi } from '../api/analyticsApi';
 import { ticketApi } from '../api/ticketApi';
 import { StatusBadge } from '../components/StatusBadge';
-import { useAuth } from '../context/AuthContext';
 import { AnalyticsOverview, CategoryMetric, PriorityMetric } from '../types/analytics';
 import { TicketSummary } from '../types/ticket';
 import { formatShortDate, priorityTone, ticketStatusTone } from '../utils/badgeUtils';
@@ -80,7 +79,6 @@ function DistributionCard({
 }
 
 export function DashboardPage() {
-  const { user } = useAuth();
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
   const [categories, setCategories] = useState<CategoryMetric[]>([]);
   const [priorities, setPriorities] = useState<PriorityMetric[]>([]);
@@ -139,14 +137,6 @@ export function DashboardPage() {
           >
             Knowledge Base
           </Link>
-          {user?.role === 'ADMIN' && (
-            <Link
-              to="/admin"
-              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
-            >
-              Admin Console
-            </Link>
-          )}
           <button
             type="button"
             onClick={loadDashboard}

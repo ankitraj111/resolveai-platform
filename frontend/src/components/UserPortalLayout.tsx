@@ -4,7 +4,6 @@ import { StatusBadge } from './StatusBadge';
 
 export function UserPortalLayout() {
   const { user, logout } = useAuth();
-  const canReturnToWorkspace = user?.role === 'ADMIN' || user?.role === 'AGENT';
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -14,19 +13,16 @@ export function UserPortalLayout() {
             <Link to="/portal" className="text-lg font-semibold text-slate-900 tracking-tight">
               ResolveAI Support Portal
             </Link>
-            <StatusBadge
-              label={user?.role === 'VIEWER' ? 'USER PORTAL' : `${user?.role ?? 'USER'} PREVIEW`}
-              tone="info"
-            />
+            <StatusBadge label="USER PORTAL" tone="info" />
           </div>
 
           <div className="flex items-center gap-3">
-            {canReturnToWorkspace && (
+            {user?.role === 'AGENT' && (
               <Link
-                to={user?.role === 'ADMIN' ? '/admin' : '/dashboard'}
+                to="/dashboard"
                 className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
-                ← Back to {user?.role === 'ADMIN' ? 'Admin Workspace' : 'Agent Workspace'}
+                Agent Workspace
               </Link>
             )}
             <div className="hidden text-right text-xs text-slate-500 sm:block">

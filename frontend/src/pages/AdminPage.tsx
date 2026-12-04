@@ -1,5 +1,4 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { adminApi, organizationApi } from '../api/analyticsApi';
 import { StatusBadge } from '../components/StatusBadge';
 import { AuditLogEntry, OrganizationInfo, OrganizationMember } from '../types/analytics';
@@ -9,7 +8,11 @@ import { extractApiErrorMessage } from '../utils/errorUtils';
 
 const ROLES: Role[] = ['ADMIN', 'AGENT', 'VIEWER'];
 
-export function AdminPage() {
+interface AdminPageProps {
+  section?: 'all' | 'users' | 'organization' | 'audit';
+}
+
+export function AdminPage({ section = 'all' }: AdminPageProps) {
   const [org, setOrg] = useState<OrganizationInfo | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -129,24 +132,44 @@ export function AdminPage() {
     return <div className="p-8 text-sm text-slate-500">Loading admin console...</div>;
   }
 
+  const adminCount = members.filter((m) => m.role === 'ADMIN').length;
+  const agentCount = members.filter((m) => m.role === 'AGENT').length;
+  const portalUserCount = members.filter((m) => m.role === 'VIEWER').length;
+  const showUsers = section === 'all' || section === 'users';
+  const showOrg = section === 'all' || section === 'organization';
+  const showAudit = section === 'all' || section === 'audit';
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold text-slate-900">Admin Console</h1>
-            <StatusBadge label="ADMIN ONLY" tone="info" />
-          </div>
-          <p className="text-sm text-slate-600">
-            Manage workspace users, RBAC roles, AI quotas, and security audit logs
+      <div>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-slate-900">Admin Console</h1>
+          <StatusBadge label="STANDALONE ADMIN" tone="info" />
+        </div>
+        <p className="text-sm text-slate-600">
+          Manage workspace users, RBAC roles, AI quotas, and security audit logs
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">Total Users</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{members.length}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">Admins / Agents</p>
+          <p className="mt-1 text-2xl font-semibold text-indigo-700">
+            {adminCount} / {agentCount}
           </p>
         </div>
-        <Link
-          to="/portal"
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Preview Normal User Portal →
-        </Link>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">Portal Users</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{portalUserCount}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">Daily AI Quota</p>
+          <p className="mt-1 text-2xl font-semibold text-emerald-700">{org?.dailyAiQuota ?? 0}</p>
+        </div>
       </div>
 
       {error && (
@@ -162,7 +185,11 @@ export function AdminPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        {showUsers && (
+          )}
+
+        {showOrg && (
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Add Team Member / Portal User</h2>
           <p className="text-xs text-slate-500">
             Create AGENT accounts for support staff or VIEWER accounts for normal read-only portal users.
@@ -237,7 +264,10 @@ export function AdminPage() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        )}
+
+        {showOrg && (
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Organization &amp; AI Quota Governance</h2>
           {org && (
             <form onSubmit={handleSaveOrg} className="space-y-3" noValidate>
@@ -284,10 +314,12 @@ export function AdminPage() {
               </button>
             </form>
           )}
-        </section>
+          </section>
+        )}
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      {showUsers && (
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
         <h2 className="text-base font-semibold text-slate-900">
           Workspace Users &amp; Roles ({members.length})
         </h2>
@@ -328,8 +360,10 @@ export function AdminPage() {
           </table>
         </div>
       </section>
+      )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      {showAudit && (
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
         <h2 className="text-base font-semibold text-slate-900">
           Security &amp; Workflow Audit Trail ({auditLogs.length})
         </h2>
@@ -360,6 +394,7 @@ export function AdminPage() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

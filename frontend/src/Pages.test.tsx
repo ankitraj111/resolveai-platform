@@ -2,14 +2,25 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { adminApi, analyticsApi, organizationApi } from './api/analyticsApi';
+import { authApi } from './api/authApi';
 import { knowledgeApi } from './api/knowledgeApi';
 import { ticketApi } from './api/ticketApi';
 import { AuthProvider } from './context/AuthContext';
+import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminPage } from './pages/AdminPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UserPortalPage } from './pages/UserPortalPage';
+
+vi.mock('./api/authApi', () => ({
+  authApi: {
+    warmUpBackend: vi.fn().mockResolvedValue(undefined),
+    login: vi.fn(),
+    register: vi.fn(),
+    me: vi.fn(),
+  },
+}));
 
 vi.mock('./api/knowledgeApi', () => ({
   knowledgeApi: {
@@ -50,6 +61,7 @@ const mockedAnalytics = vi.mocked(analyticsApi);
 const mockedOrg = vi.mocked(organizationApi);
 const mockedAdmin = vi.mocked(adminApi);
 const mockedTicket = vi.mocked(ticketApi);
+const mockedAuth = vi.mocked(authApi);
 
 describe('Knowledge Base, Dashboard & Settings Pages', () => {
   beforeEach(() => {
@@ -262,5 +274,40 @@ describe('Knowledge Base, Dashboard & Settings Pages', () => {
     expect(await screen.findByText('Order delayed')).toBeInTheDocument();
     expect(screen.getByText('We are tracking this shipment for you.')).toBeInTheDocument();
     expect(screen.queryByText('Secret internal finance escalation note')).not.toBeInTheDocument();
+  });
+
+  it('rejects non-admin accounts on AdminLoginPage', async () => {
+    localStorage.clear();
+    mockedAuth.login.mockResolvedValueOnce({
+      accessToken: 'jwt-agent',
+      tokenType: 'Bearer',
+      expiresInMs: 86400000,
+      user: {
+        userId: 'u-2',
+        organizationId: 'org-1',
+        email: 'agent@acme.com',
+        fullName: 'Agent One',
+        organizationName: 'Acme Support',
+        role: 'AGENT',
+      },
+    });
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/admin/login']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    fireEvent.change(screen.getByLabelText('Admin email'), { target: { value: 'agent@acme.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'AgentPass@1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in to Admin Console' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Access denied: This account does not have Administrator privileges.'
+    );
   });
 });
